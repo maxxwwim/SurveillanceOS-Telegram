@@ -1,0 +1,24 @@
+camera:
+  index: 0
+  width: 1280
+  height: 720
+  fps: 20
+
+recording:
+  enabled: true
+  segment_duration: 1800   # 30 minutes en secondes
+  output_dir: "recordings"
+  max_storage_gb: 10
+
+motion_detection:
+  enabled: true
+  sensitivity: 50          # 1-100 (100 = très sensible)
+  cooldown_seconds: 20     # 1 alerte max toutes les 20s
+
+telegram:
+  bot_token: "123456789:FKLSD4654DS65789-F4SD654FD5S"
+  chat_id: "123456789"
+
+web:
+  host: "0.0.0.0"
+  port: 5000

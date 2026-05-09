@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Surveillance Dashboard</title>
+    <!-- Tailwind CSS pour un prototypage rapide et un look premium -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: '#0a0a0a',
+                        darker: '#000000',
+                        panel: '#121212',
+                        accent: '#3b82f6',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-darker text-gray-200 font-sans antialiased h-screen overflow-hidden flex flex-col selection:bg-accent selection:text-white">
+    
+    <!-- Navbar -->
+    <nav class="bg-panel border-b border-gray-800 px-6 py-4 flex justify-between items-center z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center">
+                <i class="ph-fill ph-camera text-accent text-xl"></i>
+            </div>
+            <h1 class="text-xl font-bold tracking-tight text-white">Surveillance<span class="text-gray-500 font-medium">OS</span></h1>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2 text-sm text-gray-400 bg-dark px-3 py-1.5 rounded-full border border-gray-800">
+                <div id="status-dot" class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                <span id="status-text">Système Actif</span>
+            </div>
+            <button id="btn-snapshot" class="btn-primary flex items-center gap-2">
+                <i class="ph ph-camera-plus"></i> Capture Telegram
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex overflow-hidden">
+        <!-- Sidebar Paramètres -->
+        <aside class="w-80 bg-panel border-r border-gray-800 flex flex-col overflow-y-auto">
+            <div class="p-6 space-y-8">
+                
+                <!-- Section Caméra -->
+                <section>
+                    <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <i class="ph ph-video-camera"></i> Source Vidéo
+                    </h2>
+                    <div class="space-y-3">
+                        <label class="text-sm text-gray-300">Sélectionner la caméra</label>
+                        <select id="camera-select" class="w-full bg-dark border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent transition-colors">
+                            {% for cam in cameras %}
+                            <option value="{{ cam.index }}" {% if cam.index == current_cam %}selected{% endif %}>
+                                {{ cam.name }}
+                            </option>
+                            {% endfor %}
+                            {% if not cameras %}
+                            <option value="0">Caméra par défaut (0)</option>
+                            {% endif %}
+                        </select>
+                    </div>
+                </section>
+
+                <hr class="border-gray-800">
+
+                <!-- Section Mouvement -->
+                <section>
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
+                            <i class="ph ph-person-simple-walk"></i> Détection
+                        </h2>
+                        <!-- Toggle Switch -->
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="motion-toggle" class="sr-only peer" checked>
+                            <div class="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent"></div>
+                        </label>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <label class="text-sm text-gray-300">Sensibilité</label>
+                            <span id="sensitivity-val" class="text-sm text-accent">50%</span>
+                        </div>
+                        <input type="range" id="sensitivity-slider" min="1" max="100" value="50" class="w-full h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-accent">
+                    </div>
+                    
+                    <div class="mt-4 p-3 bg-dark rounded-lg border border-gray-800 flex items-center justify-between">
+                        <span class="text-sm text-gray-400">Alertes déclenchées</span>
+                        <span id="motion-count" class="text-lg font-mono text-white">0</span>
+                    </div>
+                </section>
+
+                <hr class="border-gray-800">
+
+                <!-- Section Stockage -->
+                <section>
+                    <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <i class="ph ph-hard-drive"></i> Stockage
+                    </h2>
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-300">Espace utilisé</span>
+                            <span id="storage-used" class="text-white font-mono">0 GB</span>
+                        </div>
+                        <div class="w-full bg-gray-800 rounded-full h-1.5">
+                            <div class="bg-accent h-1.5 rounded-full" style="width: 5%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Rotation auto sur 50 Go max.</p>
+                    </div>
+                </section>
+
+            </div>
+        </aside>
+
+        <!-- Vue Caméra & Logs -->
+        <section class="flex-1 flex flex-col relative bg-darker">
+            
+            <!-- Video Feed Container -->
+            <div class="flex-1 relative p-6 flex items-center justify-center">
+                <div class="video-container relative w-full h-full max-h-[720px] max-w-[1280px] rounded-2xl overflow-hidden border border-gray-800 shadow-2xl bg-black">
+                    <img id="video-feed" src="/video_feed" class="w-full h-full object-contain" alt="Video feed">
+                    
+                    <!-- Overlay Enregistrement -->
+                    <div id="rec-indicator" class="absolute top-4 right-4 flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-gray-700/50">
+                        <div class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]"></div>
+                        <span class="text-xs font-semibold text-white tracking-wider">REC</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Terminal / Logs -->
+            <div class="h-48 bg-panel border-t border-gray-800 flex flex-col">
+                <div class="px-4 py-2 border-b border-gray-800 flex items-center gap-2 bg-dark">
+                    <i class="ph ph-terminal text-gray-500"></i>
+                    <span class="text-xs font-mono text-gray-400 uppercase tracking-widest">System Logs</span>
+                </div>
+                <div id="log-container" class="flex-1 p-4 overflow-y-auto font-mono text-xs text-gray-400 space-y-1">
+                    <!-- Logs injected here -->
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 border border-gray-700 text-white px-4 py-3 rounded-lg shadow-lg transform transition-all duration-300 translate-y-20 opacity-0 flex items-center gap-3 z-50">
+        <i id="toast-icon" class="ph-fill ph-check-circle text-accent text-xl"></i>
+        <span id="toast-message" class="text-sm">Message</span>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
