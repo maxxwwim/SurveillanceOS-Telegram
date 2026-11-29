@@ -1,6 +1,6 @@
 # SurveillanceOS 🛡️
 
-SurveillanceOS est un système de vidéosurveillance complet et avancé écrit en Python. Il est conçu pour tourner 24h/24 et 7j/7 sans jamais saturer votre disque dur, tout en vous offrant un contrôle total à distance via Telegram et une interface web moderne.
+SurveillanceOS est un système de vidéosurveillance complet et avancé écrit en Python. Il est conçu pour tourner 24h/24 et  7j /7 sans jamais saturer votre disque dur, tout en vous offrant un contrôle total à distance via Telegram et une interface web moderne.  
 
 ## ✨ Fonctionnalités Principales
 
